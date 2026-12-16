@@ -187,7 +187,9 @@ log(f"brute-force check of a(1..{nchk}) PASSED")
 # 4. Density image (np.bincount instead of np.add.at: ~20-50x faster)
 # ------------------------------------------------------------------------------
 xmin, xmax = 0.0, N * 1.05
-ymin, ymax = -0.038 * max_val, max_val * 1.03
+Y_TOP_TICK = 3e12
+y_top = max(max_val, Y_TOP_TICK)
+ymin, ymax = -0.038 * y_top, y_top * 1.03
 W, H = 2200, 1400
 counts = np.zeros(H * W, dtype=np.int64)
 scale_x, scale_y = W / (xmax - xmin), H / (ymax - ymin)
