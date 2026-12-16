@@ -1,7 +1,22 @@
+
 import os
 import gc
 import time
-import resource
+try:
+    import resource
+    def peak_gb():
+        return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1048576  # Linux: KB -> GB
+except ImportError:  # Windows
+    try:
+        import psutil
+        _proc = psutil.Process()
+        def peak_gb():
+            m = _proc.memory_info()
+            return getattr(m, "peak_wset", m.rss) / 2**30
+    except ImportError:
+        def peak_gb():
+            return float("nan")
+        
 import numpy as np
 from scipy.fft import rfft, irfft, next_fast_len
 import matplotlib
@@ -16,8 +31,8 @@ import matplotlib.ticker as ticker
 # Memory is dominated by the cached spectra of f: about 16*U bytes ~ 8 GB for any K.
 # Larger K -> smaller temporaries but MORE FFTs (cost ~ (K+1) * U).
 # ==============================================================================
-N = int(os.environ.get("N", 500_000_000))
-K = int(os.environ.get("K", 16))
+N = int(os.environ.get("N", 150_000_000))
+K = int(os.environ.get("K", 12))
 B_SHIFT = 11                 # split base B = 2^11 = 2048 for g = g_lo + B * g_hi
 B = 1 << B_SHIFT
 ERR_LIMIT = 0.25             # abort if any FFT output is further than this from an integer
@@ -25,7 +40,7 @@ OPEN_BROWSER = os.environ.get("OPEN", "0") == "1"
 
 t0 = time.time()
 def log(msg):
-    print(f"[{time.time() - t0:8.2f}s | peak RSS {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1048576:5.1f} GB] {msg}", flush=True)
+    print(f"[{time.time() - t0:8.2f}s | peak RSS {peak_gb():5.1f} GB] {msg}", flush=True)
 
 M = 2 * N + 8
 U = (M + 1) // 2             # = N + 4 ; compressed index u  <->  odd number 2u+1
